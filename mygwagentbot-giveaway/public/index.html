@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Giveaway Studio • @mygwagentbot</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+  <div id="toast" class="toast"></div>
+
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">🎁</div>
+      <div>
+        <div class="brand-title">Giveaway Studio</div>
+        <div class="brand-sub" id="botSubtitle">@mygwagentbot • Mini App</div>
+      </div>
+    </div>
+    <div class="utc-pill" id="utcClock">--:--:-- UTC</div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== VIEW 1: CREATE & TEMPLATES ==================== -->
+    <section id="view-create" class="view active">
+      <!-- Saved Template Loader -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🎨 Template & Quick Load</div>
+          <button class="btn btn-sm" id="btnResetForm">New Blank</button>
+        </div>
+        <div class="row">
+          <select id="templateSelector">
+            <option value="">— Load a saved template —</option>
+          </select>
+          <button class="btn btn-sm" id="btnLoadTemplate">Load</button>
+        </div>
+      </div>
+
+      <!-- Giveaway Core Info -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🎁 Giveaway Details</div>
+        </div>
+        <div class="field">
+          <label>Giveaway Title *</label>
+          <input type="text" id="gwTitle" placeholder="e.g. Mega Community 500 USDT Drop" maxlength="120" />
+        </div>
+        <div class="field">
+          <label>Prize *</label>
+          <input type="text" id="gwPrize" placeholder="e.g. 500 USDT + 5x Telegram Premium" maxlength="160" />
+        </div>
+        <div class="field">
+          <label>Description (optional)</label>
+          <textarea id="gwDesc" style="min-height: 64px; font-family: inherit;" placeholder="Rules, sponsor notes, or prize distribution details..."></textarea>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Number of Winners</label>
+            <input type="number" id="gwWinnersCount" min="1" max="50" value="1" />
+          </div>
+          <div class="field">
+            <label>Base Entries / User</label>
+            <input type="number" id="gwBaseEntries" min="1" max="100" value="1" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Picture & Default Themes -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🖼️ Banner Picture & Default Themes</div>
+          <span class="muted" id="mediaModeLabel">Theme</span>
+        </div>
+
+        <div class="theme-grid" id="themeGrid"></div>
+
+        <div class="grid-2" style="margin-top: 8px;">
+          <label class="btn btn-sm btn-block" style="cursor:pointer;">
+            📤 Upload Custom Pic
+            <input type="file" id="picUploadInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+          </label>
+          <button class="btn btn-sm btn-block" id="btnClearCustomPic">Reset to Theme</button>
+        </div>
+
+        <div class="field" style="margin-top: 10px; margin-bottom: 0;">
+          <label>Or Paste Direct Image URL (optional)</label>
+          <input type="url" id="gwCustomImageUrl" placeholder="https://example.com/banner.png" />
+        </div>
+      </div>
+
+      <!-- Target Channel to Post via @mygwagentbot -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📣 Target Channel (Post via @mygwagentbot)</div>
+        </div>
+        <div class="field">
+          <label>Select Connected Channel</label>
+          <select id="targetChannelSelect">
+            <option value="">— Select connected channel or type below —</option>
+          </select>
+        </div>
+        <div class="row">
+          <input type="text" id="targetChannelManual" placeholder="@yourchannel or -1001234567890" />
+          <button class="btn btn-sm" id="btnVerifyTarget">Verify & Connect</button>
+        </div>
+        <div class="muted" style="margin-top: 6px;">
+          Add <b>@mygwagentbot</b> as an Admin to your channel so it can post the giveaway & verify subscribers.
+        </div>
+      </div>
+
+      <!-- Required Channels -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🔒 Required Channels to Join</div>
+          <span class="muted" id="reqCountBadge">0 added</span>
+        </div>
+        <div id="reqChannelsList"></div>
+        <div class="grid-2" style="margin-top: 6px;">
+          <input type="text" id="reqChannelInput" placeholder="@channel or -100id" />
+          <input type="url" id="reqInviteInput" placeholder="Invite link (for private)" />
+        </div>
+        <button class="btn btn-sm btn-block" id="btnAddReqChannel" style="margin-top: 8px;">+ Add Required Channel</button>
+      </div>
+
+      <!-- Bonus Entry Channels & Referrals -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">⚡ Bonus Entries (Channels & Referrals)</div>
+          <span class="muted" id="bonusCountBadge">0 channels</span>
+        </div>
+        <div id="bonusChannelsList"></div>
+        <div class="grid-2" style="margin-top: 6px;">
+          <input type="text" id="bonusChannelInput" placeholder="@sponsorchannel or -100id" />
+          <input type="number" id="bonusEntriesInput" min="1" max="100" value="3" placeholder="+Entries" />
+        </div>
+        <div class="field" style="margin-top: 6px;">
+          <input type="url" id="bonusInviteInput" placeholder="Optional invite link (for private bonus channel)" />
+        </div>
+        <button class="btn btn-sm btn-block" id="btnAddBonusChannel">+ Add Bonus Channel</button>
+
+        <hr style="border: none; border-top: 1px solid var(--border); margin: 13px 0;" />
+
+        <div class="grid-2">
+          <div class="field" style="margin-bottom:0;">
+            <label>Referral Bonus (+Entries/Friend)</label>
+            <input type="number" id="gwRefBonus" min="0" max="50" value="2" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label>Max Referral Entries Cap</label>
+            <input type="number" id="gwMaxRefEntries" min="0" max="500" value="20" />
+          </div>
+        </div>
+      </div>
+
+      <!-- UTC Schedule & Rules -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">⏰ UTC End Time & Draw Rules</div>
+        </div>
+        <div class="row-wrap" style="margin-bottom: 10px;" id="durationPresets">
+          <button class="preset-btn" data-mins="15">+15m</button>
+          <button class="preset-btn" data-mins="60">+1h</button>
+          <button class="preset-btn" data-mins="360">+6h</button>
+          <button class="preset-btn active" data-mins="1440">+24h</button>
+          <button class="preset-btn" data-mins="4320">+3d</button>
+          <button class="preset-btn" data-mins="10080">+7d</button>
+        </div>
+        <div class="field">
+          <label>Exact End Date & Time (Strict UTC)</label>
+          <input type="datetime-local" id="gwEndUtcInput" />
+          <div class="muted" id="utcPreviewLabel" style="margin-top: 4px;">Ends at: —</div>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div style="font-weight:600; font-size:13px;">Re-verify required channels on draw</div>
+            <div class="muted">Disqualifies users who left required channels before draw</div>
+          </div>
+          <input type="checkbox" id="gwReverifyToggle" checked />
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div style="font-weight:600; font-size:13px;">Auto-draw winner when UTC timer hits 0</div>
+            <div class="muted">You can always end early anytime from Manage or Bot</div>
+          </div>
+          <input type="checkbox" id="gwAutoDrawToggle" checked />
+        </div>
+      </div>
+
+      <!-- Customize Post Template -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">✏️ Customize Post Template (HTML)</div>
+          <button class="btn btn-sm" id="btnResetDefaultTpl">System Default</button>
+        </div>
+        <div class="row-wrap" style="margin-bottom: 8px;" id="placeholderChips">
+          <span class="chip" data-var="{{title}}">{{title}}</span>
+          <span class="chip" data-var="{{prize}}">{{prize}}</span>
+          <span class="chip" data-var="{{description_block}}">{{description_block}}</span>
+          <span class="chip" data-var="{{winners_count}}">{{winners_count}}</span>
+          <span class="chip" data-var="{{end_time_utc}}">{{end_time_utc}}</span>
+          <span class="chip" data-var="{{required_channels_block}}">{{required_channels_block}}</span>
+          <span class="chip" data-var="{{bonus_channels_block}}">{{bonus_channels_block}}</span>
+          <span class="chip" data-var="{{participants_count}}">{{participants_count}}</span>
+          <span class="chip" data-var="{{entries_count}}">{{entries_count}}</span>
+        </div>
+        <textarea id="gwBodyTemplate"></textarea>
+        <div class="grid-2" style="margin-top: 8px;">
+          <button class="btn btn-sm" id="btnSaveMyDefault">⭐ Save as My Default</button>
+          <button class="btn btn-sm" id="btnSaveNamedTemplate">💾 Save Named Template</button>
+        </div>
+      </div>
+
+      <!-- Live Telegram Post Preview -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">👀 Live Telegram Post Preview</div>
+          <button class="btn btn-sm" id="btnSendPreviewDm">Send to Bot DM</button>
+        </div>
+        <div class="tg-preview">
+          <img id="previewBannerImg" class="tg-preview-img" src="/themes/cyber_neon.png" alt="Banner Preview" />
+          <div id="previewPostBody" class="tg-preview-body"></div>
+          <div class="tg-preview-btns">
+            <div class="tg-preview-btn">🎉 Participate (0)</div>
+            <div class="tg-preview-btn">⚡ Bonus & Status</div>
+            <div class="tg-preview-btn full">🎰 Open Roulette Wheel</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Publish Actions -->
+      <div class="card">
+        <button class="btn btn-primary btn-block" id="btnPostActivate" style="padding: 13px; font-size: 15px;">
+          🚀 Post & Activate via @mygwagentbot
+        </button>
+        <button class="btn btn-block" id="btnSaveDraft" style="margin-top: 8px;">
+          📝 Save as Draft (Activate Later)
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: MANAGE HOST GIVEAWAYS ==================== -->
+    <section id="view-manage" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📋 My Hosted Giveaways</div>
+          <button class="btn btn-sm" id="btnRefreshManage">↻ Refresh</button>
+        </div>
+        <div id="myGiveawaysList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🗂️ My Saved Templates</div>
+        </div>
+        <div id="savedTemplatesList"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: INTERACTIVE WEIGHTED ROULETTE ==================== -->
+    <section id="view-roulette" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🎰 Weighted Roulette Arena</div>
+          <button class="btn btn-sm" id="btnToggleSound">🔊 Sound: ON</button>
+        </div>
+        <div class="row">
+          <select id="rouletteGiveawaySelect">
+            <option value="">— Select a giveaway —</option>
+          </select>
+          <button class="btn btn-sm" id="btnRefreshRoulette">↻</button>
+        </div>
+      </div>
+
+      <div class="card" id="rouletteArenaCard">
+        <div class="space-between" style="margin-bottom: 8px;">
+          <div>
+            <div style="font-weight: 800; font-size: 15px;" id="rouletteTitle">Select a Giveaway</div>
+            <div class="muted" id="rouletteMeta">Slice size is proportional to each participant's total entries</div>
+          </div>
+          <span class="badge badge-active" id="rouletteStatusBadge">—</span>
+        </div>
+
+        <div class="roulette-stage">
+          <div class="pointer-ticker" id="pointerTicker">Waiting for participants...</div>
+          <div class="wheel-wrap">
+            <canvas id="rouletteCanvas"></canvas>
+          </div>
+          <div id="rouletteWinnerBanner" class="winner-banner" style="display:none;"></div>
+        </div>
+
+        <!-- Roulette Controls -->
+        <div id="rouletteRoundPicker" class="row-wrap" style="margin: 10px 0; justify-content: center;"></div>
+
+        <div class="row-wrap" style="margin-top: 10px;">
+          <button class="btn btn-primary" style="flex:1;" id="btnSpinOfficialOrDemo">🎲 Test Preview Spin</button>
+          <button class="btn" id="btnOpenParticipantFromWheel">⚡ Boost My Entries</button>
+        </div>
+
+        <!-- Host-only Roulette Controls -->
+        <div id="rouletteHostControls" style="display:none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);">
+          <div class="muted" style="margin-bottom: 8px; font-weight:700; color:#bae6fd;">🎛 Host Controls</div>
+          <div class="grid-2">
+            <button class="btn btn-danger" id="btnWheelEndNow">🛑 End & Spin Winner</button>
+            <button class="btn btn-warning" id="btnWheelReroll">🔄 Reroll Winner</button>
+          </div>
+          <div class="grid-2" style="margin-top: 8px;">
+            <button class="btn btn-sm" id="btnWheelExcelDm">📊 Send Excel to Bot DM</button>
+            <button class="btn btn-sm" id="btnWheelExcelDl">📥 Download .xlsx</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Weighted Odds Leaderboard -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📊 Wheel Slices & Entry Odds</div>
+          <span class="muted" id="rouletteTotalsLabel">0 users • 0 entries</span>
+        </div>
+        <div id="oddsList" class="odds-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: PARTICIPANT ENTER & BONUS VIEW ==================== -->
+    <section id="view-enter" class="view">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🎁 Active Giveaways</div>
+          <button class="btn btn-sm" id="btnRefreshEnter">↻</button>
+        </div>
+        <select id="enterGiveawaySelect">
+          <option value="">— Choose a giveaway —</option>
+        </select>
+      </div>
+
+      <div id="enterDetailContainer"></div>
+    </section>
+  </main>
+
+  <!-- Bottom Tab Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="create">
+      <span class="ico">✨</span>
+      <span>Create</span>
+    </button>
+    <button class="nav-btn" data-tab="manage">
+      <span class="ico">📋</span>
+      <span>Manage</span>
+    </button>
+    <button class="nav-btn" data-tab="roulette">
+      <span class="ico">🎰</span>
+      <span>Roulette</span>
+    </button>
+    <button class="nav-btn" data-tab="enter">
+      <span class="ico">🎁</span>
+      <span>Enter</span>
+    </button>
+  </nav>
+
+  <script src="/js/roulette.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
